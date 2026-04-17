@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>智能衣橱 - 让每件衣服都被看见</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="header">
+        <h1>🏠 我的智能衣橱</h1>
+        <div class="stats">
+            <span id="totalCount">0</span> 件衣物 | 
+            <span id="utilRate">0%</span> 利用率
+        </div>
+    </header>
+
+    <!-- 快捷操作栏 -->
+    <div class="quick-actions">
+        <button class="btn-primary" id="addClothBtn">
+            <span class="icon">📸</span>
+            <span>拍照添加</span>
+        </button>
+        <button class="btn-primary" id="orderBtn">
+            <span class="icon">🛒</span>
+            <span>抓取订单</span>
+        </button>
+        <button class="btn-secondary" id="matchBtn">
+            <span class="icon">✨</span>
+            <span>今日穿搭</span>
+        </button>
+        <button class="btn-secondary" id="sleepingBtn">
+            <span class="icon">💤</span>
+            <span>沉睡提醒</span>
+        </button>
+    </div>
+
+    <!-- 分类标签 -->
+    <div class="filter-tabs">
+        <button class="tab active" data-filter="all">全部</button>
+        <button class="tab" data-filter="calendar">📅 日历</button>
+        <button class="tab" data-filter="season">季节</button>
+        <button class="tab" data-filter="type">种类</button>
+        <button class="tab" data-filter="color">颜色</button>
+        <button class="tab" data-filter="time">时间</button>
+    </div>
+
+    <!-- 内容区域 -->
+    <main class="main-content">
+        <!-- 穿搭日历 -->
+        <div id="calendarView" class="calendar-view" style="display:none;">
+            <div class="calendar-header">
+                <button class="month-nav" id="prevMonth">◀</button>
+                <h3 id="currentMonth">2026年4月</h3>
+                <button class="month-nav" id="nextMonth">▶</button>
+            </div>
+            <div class="calendar-weekdays">
+                <div class="weekday">日</div>
+                <div class="weekday">一</div>
+                <div class="weekday">二</div>
+                <div class="weekday">三</div>
+                <div class="weekday">四</div>
+                <div class="weekday">五</div>
+                <div class="weekday">六</div>
+            </div>
+            <div id="calendarGrid" class="calendar-grid">
+                <!-- 动态生成日期 -->
+            </div>
+            <div class="calendar-stats">
+                <div class="stat-item">
+                    <span class="stat-label">本月穿搭</span>
+                    <span class="stat-value" id="monthOutfits">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">本月利用</span>
+                    <span class="stat-value" id="monthUtilization">0件</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 衣物网格 -->
+        <div id="clothesGrid" class="clothes-grid"></div>
+
+        <!-- 空状态 -->
+        <div id="emptyState" class="empty-state">
+            <div class="empty-icon">👗</div>
+            <p>还没有添加衣物哦</p>
+            <p class="empty-hint">点击上方"拍照添加"开始整理你的衣橱吧!</p>
+        </div>
+    </main>
+
+    <!-- 添加衣物弹窗 -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📸 添加衣物</h2>
+                <button class="close-btn" id="closeModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- 图片上传 -->
+                <div class="upload-area" id="uploadArea">
+                    <input type="file" id="fileInput" accept="image/*" style="display:none">
+                    <div class="upload-placeholder">
+                        <span class="upload-icon">📷</span>
+                        <p>点击拍照或选择照片</p>
+                    </div>
+                    <img id="previewImg" style="display:none; max-width: 100%; border-radius: 8px;">
+                </div>
+
+                <!-- AI识别结果 -->
+                <div id="aiResult" class="ai-result" style="display:none;">
+                    <div class="ai-tag">🤖 AI识别完成</div>
+                    <div class="result-item">
+                        <label>种类:</label>
+                        <select id="typeSelect">
+                            <option value="上衣">上衣</option>
+                            <option value="裤子">裤子</option>
+                            <option value="裙子">裙子</option>
+                            <option value="外套">外套</option>
+                            <option value="连衣裙">连衣裙</option>
+                            <option value="鞋">鞋</option>
+                            <option value="包">包</option>
+                            <option value="配饰">配饰</option>
+                        </select>
+                    </div>
+                    <div class="result-item">
+                        <label>颜色:</label>
+                        <input type="text" id="colorInput" placeholder="黑色">
+                    </div>
+                    <div class="result-item">
+                        <label>季节:</label>
+                        <div class="season-checks">
+                            <label><input type="checkbox" name="season" value="春"> 春</label>
+                            <label><input type="checkbox" name="season" value="夏"> 夏</label>
+                            <label><input type="checkbox" name="season" value="秋"> 秋</label>
+                            <label><input type="checkbox" name="season" value="冬"> 冬</label>
+                        </div>
+                    </div>
+                    <div class="result-item">
+                        <label>风格:</label>
+                        <select id="styleSelect">
+                            <option value="休闲">休闲</option>
+                            <option value="正式">正式</option>
+                            <option value="运动">运动</option>
+                            <option value="约会">约会</option>
+                            <option value="通勤">通勤</option>
+                        </select>
+                    </div>
+                    <div class="result-item">
+                        <label>购买时间:</label>
+                        <input type="date" id="buyDate">
+                    </div>
+                    <div class="result-item">
+                        <label>价格:</label>
+                        <input type="number" id="priceInput" placeholder="0">
+                    </div>
+                    <div class="result-item">
+                        <label>品牌:</label>
+                        <input type="text" id="brandInput" placeholder="可选">
+                    </div>
+                </div>
+
+                <button class="btn-primary btn-full" id="saveClothBtn" style="display:none;">
+                    💾 保存到衣橱
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详情弹窗 -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>👗 衣物详情</h2>
+                <button class="close-btn" id="closeDetail">&times;</button>
+            </div>
+            <div class="modal-body" id="detailContent">
+                <!-- 动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 今日穿搭弹窗 -->
+    <div id="matchModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>✨ 今日穿搭推荐</h2>
+                <button class="close-btn" id="closeMatch">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="matchContent" class="match-content">
+                    <!-- 动态生成 -->
+                </div>
+                <button class="btn-primary btn-full" id="refreshMatch">
+                    🔄 换一套
+                </button>
+                <button class="btn-secondary btn-full" id="saveMatchBtn" style="margin-top:10px;">
+                    💾 保存为今日穿搭
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 订单抓取弹窗 -->
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🛒 抓取订单</h2>
+                <button class="close-btn" id="closeOrder">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- 平台选择 -->
+                <div class="platform-tabs">
+                    <button class="platform-tab active" data-platform="screenshot">📸 订单截图</button>
+                    <button class="platform-tab" data-platform="orderid">🔢 订单号</button>
+                    <button class="platform-tab" data-platform="auth">🔑 授权登录</button>
+                </div>
+
+                <!-- 截图识别 -->
+                <div id="screenshotPanel" class="order-panel active">
+                    <div class="order-upload-area" id="orderUploadArea">
+                        <input type="file" id="orderFileInput" accept="image/*" style="display:none">
+                        <div class="upload-placeholder">
+                            <span class="upload-icon">📱</span>
+                            <p>上传订单截图</p>
+                            <p class="upload-hint">支持淘宝/京东/拼多多等电商平台</p>
+                        </div>
+                        <img id="orderPreviewImg" style="display:none; max-width: 100%; border-radius: 8px;">
+                    </div>
+                    <div id="orderRecognizing" class="recognizing" style="display:none;">
+                        <div class="loading-spinner"></div>
+                        <p>正在识别订单信息...</p>
+                    </div>
+                    <div id="orderResult" class="order-result" style="display:none;">
+                        <!-- 动态生成识别结果 -->
+                    </div>
+                </div>
+
+                <!-- 订单号查询 -->
+                <div id="orderidPanel" class="order-panel">
+                    <div class="order-input-group">
+                        <label>选择平台:</label>
+                        <select id="platformSelect">
+                            <option value="taobao">淘宝/天猫</option>
+                            <option value="jd">京东</option>
+                            <option value="pdd">拼多多</option>
+                            <option value="vip">唯品会</option>
+                            <option value="dewu">得物</option>
+                        </select>
+                    </div>
+                    <div class="order-input-group">
+                        <label>订单号:</label>
+                        <input type="text" id="orderIdInput" placeholder="请输入订单号">
+                    </div>
+                    <button class="btn-primary btn-full" id="queryOrderBtn">
+                        🔍 查询订单
+                    </button>
+                    <div class="order-hint">
+                        <p>💡 提示: 订单号可在电商App的订单详情页找到</p>
+                    </div>
+                </div>
+
+                <!-- 授权登录 -->
+                <div id="authPanel" class="order-panel">
+                    <div class="auth-platform-list">
+                        <button class="auth-btn" data-platform="taobao">
+                            <span class="platform-logo">🛒</span>
+                            <span class="platform-name">淘宝/天猫</span>
+                            <span class="auth-status">未授权</span>
+                        </button>
+                        <button class="auth-btn" data-platform="jd">
+                            <span class="platform-logo">🐶</span>
+                            <span class="platform-name">京东</span>
+                            <span class="auth-status">未授权</span>
+                        </button>
+                        <button class="auth-btn" data-platform="pdd">
+                            <span class="platform-logo">🍊</span>
+                            <span class="platform-name">拼多多</span>
+                            <span class="auth-status">未授权</span>
+                        </button>
+                    </div>
+                    <div class="order-hint">
+                        <p>💡 授权后可自动同步订单,无需手动输入</p>
+                        <p>⚠️ 该功能需要申请电商平台API权限,暂未开放</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 日期选择弹窗 -->
+    <div id="wearDateModal" class="modal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h2>📅 选择穿着日期</h2>
+                <button class="close-btn" id="closeWearDate">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="result-item">
+                    <label>穿着日期:</label>
+                    <input type="date" id="wearDate">
+                </div>
+                <div class="result-item">
+                    <label>场合:</label>
+                    <select id="occasionSelect">
+                        <option value="日常">日常</option>
+                        <option value="上班">上班/通勤</option>
+                        <option value="约会">约会</option>
+                        <option value="聚会">聚会</option>
+                        <option value="运动">运动</option>
+                        <option value="旅行">旅行</option>
+                        <option value="正式">正式场合</option>
+                    </select>
+                </div>
+                <div class="result-item">
+                    <label>实拍照片(可选):</label>
+                    <div class="photo-upload-mini" id="outfitPhotoUpload">
+                        <input type="file" id="outfitPhotoInput" accept="image/*" style="display:none">
+                        <div class="photo-placeholder">
+                            <span class="upload-icon">📷</span>
+                            <p>上传实拍照片</p>
+                        </div>
+                        <img id="outfitPhotoPreview" style="display:none; max-width: 100%; border-radius: 8px;">
+                    </div>
+                </div>
+                <button class="btn-primary btn-full" id="confirmWearBtn">
+                    ✅ 确认记录
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 当日穿搭详情弹窗 -->
+    <div id="dayOutfitModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="dayOutfitTitle">📅 穿搭记录</h2>
+                <button class="close-btn" id="closeDayOutfit">&times;</button>
+            </div>
+            <div class="modal-body" id="dayOutfitContent">
+                <!-- 动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 穿搭评分弹窗 -->
+    <div id="ratingModal" class="modal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h2>⭐ 评价穿搭</h2>
+                <button class="close-btn" id="closeRating">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="rating-stars" id="ratingStars">
+                    <span class="star" data-rating="1">⭐</span>
+                    <span class="star" data-rating="2">⭐</span>
+                    <span class="star" data-rating="3">⭐</span>
+                    <span class="star" data-rating="4">⭐</span>
+                    <span class="star" data-rating="5">⭐</span>
+                </div>
+                <div class="result-item">
+                    <label>评价(可选):</label>
+                    <textarea id="ratingComment" rows="3" placeholder="说说这套搭配的感受..."></textarea>
+                </div>
+                <button class="btn-primary btn-full" id="confirmRatingBtn">
+                    💾 保存评价
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 穿搭分享弹窗 -->
+    <div id="shareModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📤 分享穿搭</h2>
+                <button class="close-btn" id="closeShare">&times;</button>
+            </div>
+            <div class="modal-body">
+                <canvas id="shareCanvas" style="display:none;"></canvas>
+                <img id="sharePreview" style="width: 100%; border-radius: 12px; margin-bottom: 15px;">
+                <div class="share-actions">
+                    <button class="btn-primary" style="flex:1" id="downloadShareBtn">
+                        💾 保存图片
+                    </button>
+                    <button class="btn-secondary" style="flex:1" id="copyShareBtn">
+                        📋 复制图片
+                    </button>
+                </div>
+                <div class="share-hint">
+                    <p>💡 可保存图片后分享到社交平台</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
